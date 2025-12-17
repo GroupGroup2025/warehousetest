@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Standalone Scanner</title>
+  <script src="https://unpkg.com/@ericblade/quagga2/dist/quagga.js"></script>
+  <style>
+    body { font-family: Arial; padding: 10px; }
+    #scanner { width: 100%; height: 300px; }
+    li { padding: 6px; border-bottom: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+
+<h2>📦 Standalone Scanner</h2>
+
+<div id="scanner"></div>
+
+<button onclick="clearScans()">Clear</button>
+<button onclick="exportCSV()">Export CSV</button>
+
+<ul id="log"></ul>
+
+<script>
+const log = document.getElementById("log");
+let scans = JSON.parse(localStorage.getItem("scans") || "[]");
+
+function render() {
+  log.innerHTML = "";
+  scans.forEach(s => {
+    const li = document.createElement("li");
+    li.textContent = s;
+    log.prepend(li);
+  });
+}
+
+function save(code) {
+  const entry = `${new Date().toISOString()} | ${code}`;
+  scans.push(entry);
+  localStorage.setItem("scans", JSON.stringify(scans));
+  render();
+}
+
+function clearScans() {
+  scans = [];
+  localStorage.removeItem("scans");
+  render();
+}
+
+function exportCSV() {
+  const csv = scans.join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "scans.csv";
+  a.click();
+}
+
+Quagga.init({
+  inputStream: {
+    type: "LiveStream",
+    target: document.querySelector("#scanner"),
+    constraints: { facingMode: "environment" }
+  },
+  decoder: {
+    readers: ["code_128_reader", "ean_reader", "code_39_reader"]
+  }
+}, err => {
+  if (!err) Quagga.start();
+});
+
+Quagga.onDetected(result => {
+  save(result.codeResult.code);
+});
+render();
+</script>
+
+</body>
+</html>
